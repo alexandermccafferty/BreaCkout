@@ -17,6 +17,14 @@ int main(int argc, char* argv[]){
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
     SDL_RenderDrawPoint(renderer, 250, 250);
 
+    SDL_Rect rectangle;
+    rectangle.w = 200;
+    rectangle.h = 100;
+    rectangle.x = 0;
+    rectangle.y = 0;
+
+    SDL_RenderDrawRect(renderer, &rectangle);
+
     SDL_RenderPresent(renderer);
     SDL_Delay(5000);
 
