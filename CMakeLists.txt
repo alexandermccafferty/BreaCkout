@@ -13,6 +13,10 @@ find_package(SDL2 REQUIRED)
 # Bundle all your source files together into a single target executable
 add_executable(Breakout 
     main.cpp
+    entity.h
+    EntityClass.cpp
+    BrickClass.cpp
+    gameObjects.h
 )
 
 # Link SDL2
