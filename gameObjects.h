@@ -20,11 +20,12 @@ class Ball : public Entity{
 
 class Brick : public Entity{
     public:
-        SDL_Rect rectangle;
-        int id; //location in array
-        int yOffset; //to push bricks off of top of screen
-        static int activeBricks;
         Brick();
         void setLocation(int index, int width);
         static void decrementBrick();
+        SDL_Rect rectangle;
+    private:
+        int yOffset; //to push bricks off of top of screen
+        int brickGap; //space between the bricks
+        static int activeBricks;
 };

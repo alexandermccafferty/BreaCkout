@@ -1,8 +1,30 @@
 #include<iostream>
 #include"gameObjects.h"
 
+void setColor(int row, SDL_Renderer* renderer){
+    switch (row)
+    {
+    case 0:
+        SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+        break;
+    case 1:
+        SDL_SetRenderDrawColor(renderer, 255, 128, 0, 255);
+        break;
+    case 2:
+        SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255);
+        break;
+    case 3:
+        SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
+        break;
+    case 4:
+        SDL_SetRenderDrawColor(renderer, 0, 128, 255, 255);
+        break;
+    default:
+        break;
+    }
+}
+
 int main(int argc, char* argv[]){
-    std::cout << "Compiled";
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
 
@@ -13,20 +35,18 @@ int main(int argc, char* argv[]){
 
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
-    
-    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-    SDL_RenderDrawPoint(renderer, 250, 250);
 
-    Brick brick1 = Brick();
-    Brick brick2 = Brick();
-    Brick brick3 = Brick();
+    const int gridWidth = 15;
+    const int brickAmount = 75;
+    Brick* brickGrid = new Brick[brickAmount];
 
-    brick1.setLocation(4, 3);
-    brick2.setLocation(5, 3);
-    brick3.setLocation(6,3);
-    SDL_RenderDrawRect(renderer, &brick1.rectangle);
-    SDL_RenderDrawRect(renderer, &brick2.rectangle);
-    SDL_RenderDrawRect(renderer, &brick3.rectangle);
+    //render all bricks
+    for(int i = 0; i < brickAmount; i++){
+        brickGrid[i] = Brick();
+        brickGrid[i].setLocation(i, gridWidth);
+        setColor((i/gridWidth), renderer);
+        SDL_RenderFillRect(renderer, &brickGrid[i].rectangle);
+    }
 
     SDL_RenderPresent(renderer);
     SDL_Delay(5000);
