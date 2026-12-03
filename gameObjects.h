@@ -1,4 +1,14 @@
 #include"entity.h"
+#include<SDL2/SDL.h>
+
+//axis-aligned bounding box collision detection: this will be used a lot in the future
+//this won't be inline for the ROR project, but I wanted to practice it here since it makes sense scope-wise
+inline bool aabbCheck(const Entity& a, const Entity& b){
+    return a.x < b.x + b.w   //is left edge of a less more left than right edge of b?
+    && a.x + a.w > b.x       //is right edge of a more right than left edge of b?
+    && a.y < b.y + b.h       //is top edge of a higher than bottom edge of b? (+y is down with SDL2, but if it were flipped logic would hold)
+    && a.y + a.h > b.y;      //is bottom edge of a lower than top edge of b?
+}                            //if all are true, objects are colliding. if any false, there is space between the 2, no collision possible.
 
 class Player : public Entity{
 
@@ -9,5 +19,12 @@ class Ball : public Entity{
 };
 
 class Brick : public Entity{
-
+    public:
+        SDL_Rect rectangle;
+        int id; //location in array
+        int yOffset; //to push bricks off of top of screen
+        static int activeBricks;
+        Brick();
+        void setLocation(int index, int width);
+        static void decrementBrick();
 };

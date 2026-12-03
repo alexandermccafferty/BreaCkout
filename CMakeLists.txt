@@ -14,8 +14,7 @@ find_package(SDL2 REQUIRED)
 add_executable(Breakout 
     main.cpp
     entity.h
-    EntityClass.cpp
-    BrickClass.cpp
+    Objects.cpp
     gameObjects.h
 )
 
