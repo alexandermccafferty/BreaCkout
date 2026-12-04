@@ -10,23 +10,6 @@ inline bool aabbCheck(const Entity& a, const Entity& b){
     && a.y + a.h > b.y;      //is bottom edge of a lower than top edge of b?
 }                            //if all are true, objects are colliding. if any false, there is space between the 2, no collision possible.
 
-class Player : public Entity{
-    public:
-        Player(int xStart, int yStart);
-        SDL_Rect sprite;
-        void move(int windowLeft, int windowRight);
-};
-
-class Ball : public Entity{
-    public:
-        Ball();
-        SDL_Rect ballSprite;
-        //to get coordinates for bouncing math
-        Player player;
-        void move(int windowLeft, int windowRight);
-        void bounce();
-};
-
 class Brick : public Entity{
     public:
         Brick();
@@ -37,4 +20,17 @@ class Brick : public Entity{
         int yOffset; //to push bricks off of top of screen
         int brickGap; //space between the bricks
         static int activeBricks;
+};
+class Player : public Entity{
+    public:
+        Player(int xStart, int yStart);
+        SDL_Rect sprite;
+        void move(int windowLeft, int windowRight);
+};
+
+class Ball : public Entity{
+    public:
+        Ball(const Player& player);
+        SDL_Rect ballSprite;
+        void move(int windowLeft, int windowRight, int windowTop, int windowBottom, const Player& player /*,Brick* cellObjects*/);
 };

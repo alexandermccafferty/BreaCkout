@@ -25,7 +25,7 @@ void setColor(int row, SDL_Renderer* renderer){
 }
 
 //draw player, active bricks, and ball (once ball is done)
-void drawAll(const Player& player, Brick* brickGrid, int brickAmount, int gridWidth, SDL_Renderer* renderer){
+void drawAll(const Player& player, const Ball& ball, Brick* brickGrid, int brickAmount, int gridWidth, SDL_Renderer* renderer){
     SDL_SetRenderDrawColor(renderer, 0, 0 ,0, 255);
     SDL_RenderClear(renderer);
 
@@ -38,6 +38,8 @@ void drawAll(const Player& player, Brick* brickGrid, int brickAmount, int gridWi
 
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
     SDL_RenderFillRect(renderer, &player.sprite);
+
+    SDL_RenderFillRect(renderer, &ball.ballSprite);
 
     SDL_RenderPresent(renderer);
 }
@@ -82,10 +84,16 @@ int main(int argc, char* argv[]){
 
     }
 
-    Player player = Player(windowWidth/2, windowHeight - 200);
-
+    //spawn player
+    Player player = Player(windowWidth/2, windowHeight - 100);
+    //draw player
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
     SDL_RenderFillRect(renderer, &player.sprite);
+
+    //spawn ball
+    Ball ball = Ball(player);
+    //draw ball
+    SDL_RenderFillRect(renderer, &ball.ballSprite);
 
     //draws to the window everything you have queued up for the renderer
     SDL_RenderPresent(renderer);
@@ -106,9 +114,10 @@ int main(int argc, char* argv[]){
         }
     
         player.move(0, windowWidth);
-        drawAll(player, brickGrid, brickAmount, gridWidth, renderer);
+        ball.move(0, windowWidth, 0, windowHeight, player);
+        drawAll(player, ball, brickGrid, brickAmount, gridWidth, renderer);
 
-        // 3. Cap frame rate (~60 FPS)
+        //Cap frame rate (~60 FPS)
         SDL_Delay(16);
     }
 

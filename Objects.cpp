@@ -33,7 +33,7 @@ void Brick::decrementBrick(){
 
 
 
-//player class time
+//PLAYER CLASS
 Player::Player(int xStart, int yStart){
     h = 8;
     w = 100;
@@ -41,6 +41,7 @@ Player::Player(int xStart, int yStart){
     x = xStart - w/2;
     y = yStart - h/2;
 
+    //only needs x velocity
     vx = 2;
 
     sprite.h = h;
@@ -67,6 +68,7 @@ void Player::move(int windowLeft, int windowRight){
         sprite.x += vx;
     }
 
+    //screen bounds check
     if(x + w > windowRight){
         x = windowRight - w;
         sprite.x = windowRight - w;
@@ -74,4 +76,54 @@ void Player::move(int windowLeft, int windowRight){
         x = windowLeft;
         sprite.x = windowLeft;
     }
+}
+
+
+
+//BALL CLASS
+Ball::Ball(const Player& player){
+    //all things must spawn centered. no exceptions
+    active = true;
+    vx = 7;
+    vy = -7;
+    w = 12;
+    h = 12;
+    x = player.x + player.w/2 - w/2;
+    y = player.y - h;
+
+    ballSprite.x = x;
+    ballSprite.y = y;
+    ballSprite.w = w;
+    ballSprite.h = h;
+}
+
+void Ball::move(int windowLeft, int windowRight, int windowTop, int windowBottom, const Player& player /*, Brick* cellObjects*/){
+    x += vx;
+    y += vy;
+    ballSprite.x += vx;
+    ballSprite.y += vy;
+
+    //paddle check
+    if(aabbCheck(*this, player)){
+        vy = -vy;
+    }
+
+    //top check: ADD WIN CHECK WHEN BRICKS LEFT = 0
+    if(y < windowTop){
+        y = windowTop;
+        ballSprite.y = windowTop;
+        vy = -vy;
+    }
+
+    //wall checks
+    if(x < windowLeft){
+        x = windowLeft;
+        ballSprite.x = windowLeft;
+        vx = -vx;
+    } else if (x + w > windowRight){
+        x = windowRight - w;
+        ballSprite.x = windowRight - w;
+        vx = - vx;
+    }
+
 }
