@@ -49,7 +49,7 @@ Player::Player(int xStart, int yStart){
     sprite.y = y;
 }
 
-void Player::move(){
+void Player::move(int windowLeft, int windowRight){
     //SDL_GetKeyboardState gets the keyboard state event from the event state that SDL_PollEvent provided
     //this event state is stored within SDL's own state making it accessible in anything that includes SDL
     //any keys currently down are stored in the state as 1, and keys not down are 0
@@ -67,4 +67,11 @@ void Player::move(){
         sprite.x += vx;
     }
 
+    if(x + w > windowRight){
+        x = windowRight - w;
+        sprite.x = windowRight - w;
+    } else if(x < windowLeft){
+        x = windowLeft;
+        sprite.x = windowLeft;
+    }
 }

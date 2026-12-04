@@ -14,11 +14,17 @@ class Player : public Entity{
     public:
         Player(int xStart, int yStart);
         SDL_Rect sprite;
-        void move();
+        void move(int windowLeft, int windowRight);
 };
 
 class Ball : public Entity{
-
+    public:
+        Ball();
+        SDL_Rect ballSprite;
+        //to get coordinates for bouncing math
+        Player player;
+        void move(int windowLeft, int windowRight);
+        void bounce();
 };
 
 class Brick : public Entity{

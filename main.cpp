@@ -48,6 +48,10 @@ int main(int argc, char* argv[]){
     SDL_Renderer* renderer = nullptr;
     int windowWidth = 750;
     int windowHeight = 800;
+    //cells for spatial partitioning method
+    int cellWidth = 75;
+    int cellHeight = 80;
+    int cellAmount = (windowWidth/cellWidth) * (windowHeight/cellHeight);
 
     SDL_Init(SDL_INIT_EVERYTHING);
 
@@ -63,6 +67,7 @@ int main(int argc, char* argv[]){
     const int gridWidth = 15;
     const int brickAmount = 75;
     Brick* brickGrid = new Brick[brickAmount];
+    Brick* cellMap[cellAmount];
 
     //render all bricks
     for(int i = 0; i < brickAmount; i++){
@@ -70,6 +75,11 @@ int main(int argc, char* argv[]){
         brickGrid[i].setLocation(i, gridWidth);
         setColor((i/gridWidth), renderer);
         SDL_RenderFillRect(renderer, &brickGrid[i].rectangle);
+    }
+
+    //put brick pointers into spatial partitioning cells
+    for(int i = 0; i < brickAmount; i++){
+
     }
 
     Player player = Player(windowWidth/2, windowHeight - 200);
@@ -95,7 +105,7 @@ int main(int argc, char* argv[]){
             }
         }
     
-        player.move();
+        player.move(0, windowWidth);
         drawAll(player, brickGrid, brickAmount, gridWidth, renderer);
 
         // 3. Cap frame rate (~60 FPS)
