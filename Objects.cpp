@@ -6,6 +6,7 @@ int Brick::activeBricks = 75;
 //default constructor
 Brick::Brick(){
     active = true;
+    vx = 5;
     w = 50;
     h = 15;
     yOffset = 150;
@@ -28,4 +29,42 @@ void Brick::setLocation(int index, int gridWidth){
 //decrement global brick counter to reach a win condition
 void Brick::decrementBrick(){
     activeBricks--;
+}
+
+
+
+//player class time
+Player::Player(int xStart, int yStart){
+    h = 8;
+    w = 100;
+    //to make start position centered for good looking sake
+    x = xStart - w/2;
+    y = yStart - h/2;
+
+    vx = 2;
+
+    sprite.h = h;
+    sprite.w = w;
+    sprite.x = x;
+    sprite.y = y;
+}
+
+void Player::move(){
+    //SDL_GetKeyboardState gets the keyboard state event from the event state that SDL_PollEvent provided
+    //this event state is stored within SDL's own state making it accessible in anything that includes SDL
+    //any keys currently down are stored in the state as 1, and keys not down are 0
+    //SDL_GetKeyboardState returns a pointer to an array containing the state (0 or 1) for each key
+    const Uint8* state = SDL_GetKeyboardState(NULL);
+
+    //the keyboard state array is indexed using SDL_SCANCODE_(desired key)
+    //scancodes are based on the physical location on a qwerty layout, so other layouts, even if labeled differently, will return scancode w if they press the 2nd letter button
+    if(state[SDL_SCANCODE_A] || state[SDL_SCANCODE_LEFT]){
+        x -= vx;
+        sprite.x -= vx;
+    }
+    if(state[SDL_SCANCODE_D] || state[SDL_SCANCODE_RIGHT]){
+        x += vx;
+        sprite.x += vx;
+    }
+
 }

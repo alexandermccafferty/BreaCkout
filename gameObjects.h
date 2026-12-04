@@ -11,7 +11,10 @@ inline bool aabbCheck(const Entity& a, const Entity& b){
 }                            //if all are true, objects are colliding. if any false, there is space between the 2, no collision possible.
 
 class Player : public Entity{
-
+    public:
+        Player(int xStart, int yStart);
+        SDL_Rect sprite;
+        void move();
 };
 
 class Ball : public Entity{

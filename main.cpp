@@ -24,16 +24,40 @@ void setColor(int row, SDL_Renderer* renderer){
     }
 }
 
+//draw player, active bricks, and ball (once ball is done)
+void drawAll(const Player& player, Brick* brickGrid, int brickAmount, int gridWidth, SDL_Renderer* renderer){
+    SDL_SetRenderDrawColor(renderer, 0, 0 ,0, 255);
+    SDL_RenderClear(renderer);
+
+    for(int i = 0; i < brickAmount; i++){
+        if(brickGrid[i].active){
+            setColor((i/gridWidth), renderer);
+            SDL_RenderFillRect(renderer, &brickGrid[i].rectangle);
+        }
+    }
+
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    SDL_RenderFillRect(renderer, &player.sprite);
+
+    SDL_RenderPresent(renderer);
+}
+
 int main(int argc, char* argv[]){
+    //create a pointer for a window object and a renderer object that draws to the window
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
+    int windowWidth = 750;
+    int windowHeight = 800;
 
     SDL_Init(SDL_INIT_EVERYTHING);
 
-    window = SDL_CreateWindow("Test", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 750, 800, 0);
+    //give the window position and dimensions
+    window = SDL_CreateWindow("BreaC++kout", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, windowWidth, windowHeight, 0);
+    //tell the renderer which window to render to
     renderer = SDL_CreateRenderer(window, -1, 0);
 
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    //clears the entire screen with the current render color
     SDL_RenderClear(renderer);
 
     const int gridWidth = 15;
@@ -48,8 +72,35 @@ int main(int argc, char* argv[]){
         SDL_RenderFillRect(renderer, &brickGrid[i].rectangle);
     }
 
+    Player player = Player(windowWidth/2, windowHeight - 200);
+
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    SDL_RenderFillRect(renderer, &player.sprite);
+
+    //draws to the window everything you have queued up for the renderer
     SDL_RenderPresent(renderer);
-    SDL_Delay(5000);
+
+    //GAME LOOP
+    bool running = true;
+    //this is where events are stored
+    SDL_Event event;
+
+    while(running){
+        //"Pumps" the event queue, meaning it grabs all current input from the OS
+        //returns events, like keyboard state or hitting the close window button, to be read
+        //putting it in a while loop means it goes until it gets everything currently in the queue
+        while(SDL_PollEvent(&event)){
+            if(event.type == SDL_QUIT){
+                running = false;
+            }
+        }
+    
+        player.move();
+        drawAll(player, brickGrid, brickAmount, gridWidth, renderer);
+
+        // 3. Cap frame rate (~60 FPS)
+        SDL_Delay(16);
+    }
 
     return 0;
 }
