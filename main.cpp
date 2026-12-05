@@ -37,9 +37,13 @@ void drawAll(const Player& player, const Ball& ball, Brick* brickGrid, int brick
     }
 
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-    SDL_RenderFillRect(renderer, &player.sprite);
+    if(player.active){
+        SDL_RenderFillRect(renderer, &player.sprite);
+    }
 
+    if(ball.active){
     SDL_RenderFillRect(renderer, &ball.ballSprite);
+    }
 
     SDL_RenderPresent(renderer);
 }
@@ -52,7 +56,7 @@ int main(int argc, char* argv[]){
     SDL_Init(SDL_INIT_EVERYTHING);
 
     //give the window position and dimensions
-    window = SDL_CreateWindow("BreaC++kout", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, windowWidth, windowHeight, 0);
+    window = SDL_CreateWindow("BreaC++out", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, windowWidth, windowHeight, 0);
     //tell the renderer which window to render to
     renderer = SDL_CreateRenderer(window, -1, 0);
 
@@ -127,7 +131,9 @@ int main(int argc, char* argv[]){
         //bricks are updated in the draw cycle if ball collides with them
         //this will probably be wrapped into an update all or something in larger projects
         player.move(0, windowWidth);
-        ball.move(0, windowWidth, 0, windowHeight, player, cellMap);
+        if(!ball.move(0, windowWidth, 0, windowHeight, player, cellMap)){
+
+        }
         drawAll(player, ball, brickGrid, brickAmount, gridWidth, renderer);
 
         //Cap frame rate (~60 FPS)

@@ -37,7 +37,7 @@ void Brick::decrementBrick(){
 //PLAYER CLASS
 Player::Player(int xStart, int yStart){
     h = 8;
-    w = 150;
+    w = 100;
     //to make start position centered for good looking sake
     x = xStart - w/2;
     y = yStart - h/2;
@@ -85,8 +85,11 @@ void Player::move(int windowLeft, int windowRight){
 Ball::Ball(const Player& player){
     //all things must spawn centered. no exceptions.
     active = true;
-    vx = 7;
-    vy = -7;
+    speed = 8;
+    radianNum = .0174533;
+    angle = 45 * radianNum;
+    vx = std::cos(angle) * speed;
+    vy = std::sin(angle) * -speed;
     w = 12;
     h = 12;
     x = player.x + player.w/2 - w/2;
@@ -102,13 +105,13 @@ Ball::Ball(const Player& player){
 }
 
 //move and check bounds + collisions
-void Ball::move(int windowLeft, int windowRight, int windowTop, int windowBottom, const Player& player, Brick* cellMap[cellAmount][maxCellEntities]){
+bool Ball::move(int windowLeft, int windowRight, int windowTop, int windowBottom, const Player& player, Brick* cellMap[cellAmount][maxCellEntities]){
     prevX = x;
     prevY = y;
     x += vx;
     y += vy;
-    ballSprite.x += vx;
-    ballSprite.y += vy;
+    ballSprite.x = static_cast<int>(std::round(x));
+    ballSprite.y = static_cast<int>(std::round(y));
 
     //wall checks
     if(x < windowLeft){
@@ -129,10 +132,30 @@ void Ball::move(int windowLeft, int windowRight, int windowTop, int windowBottom
         ballSprite.y = windowTop;
         vy = -vy;
     }
+    //add lose case for bottom
+    if(y > windowBottom){
+        return false;
+    }
 
     //paddle check
     if(aabbCheck(*this, player)){
-        vy = -vy;
+        y = player.y - h;
+        ballSprite.y = y;
+        float ballCenter = x + w/2;
+        float paddleCenter = player.x + player.w/2;
+        float distanceRatio = std::abs(ballCenter - paddleCenter)/(player.w/2);
+        float maxAngle = 60;
+        float angleRange = 45;
+
+        float angle = (maxAngle - distanceRatio*angleRange) * radianNum;
+
+        if (ballCenter > paddleCenter) {
+            vx = std::cos(angle)*speed;
+        } else {
+            vx = -std::cos(angle)*speed;
+        }
+
+        vy = -std::sin(angle) * speed;
     }
 
     int minY = y/cellHeight;
@@ -151,6 +174,7 @@ void Ball::move(int windowLeft, int windowRight, int windowTop, int windowBottom
             }
         }
     }
+    return true;
 }
 
 //too complicated for a comment, this will be written about in detail in readme
@@ -158,7 +182,7 @@ void Ball::bounce(Brick& brick){
     //up right
     if(vx > 0 && vy < 0){
         //bouncing off of bottom of brick
-        if(((prevY - (brick.y + brick.h)))/vy > ((brick.x - (prevX + w)))/vx){
+        if((((prevY - (brick.y + brick.h)))/vy > ((brick.x - (prevX + w)))/vx) || prevX + w >= brick.x){
             y = brick.y + brick.h;
             ballSprite.y = y;
             vy = -vy;
@@ -173,7 +197,7 @@ void Ball::bounce(Brick& brick){
     //down right
     else if(vx > 0 && vy > 0){
         //bouncing off of top of brick
-        if(((brick.y - (prevY + h)))/vy > ((brick.x - (prevX + w)))/vx){
+        if((((brick.y - (prevY + h)))/vy > ((brick.x - (prevX + w)))/vx) || prevX + w >= brick.x){
             y = brick.y - h;
             ballSprite.y = y;
             vy = -vy;
@@ -188,7 +212,7 @@ void Ball::bounce(Brick& brick){
     //up left
     else if(vx < 0 && vy < 0){
         //bouncing off of bottom of brick
-        if(((prevY - (brick.y + brick.h)))/vy > ((prevX - (brick.x + brick.w)))/vx){
+        if((((prevY - (brick.y + brick.h)))/vy > ((prevX - (brick.x + brick.w)))/vx) || prevX <= (brick.x + brick.w)){
             y = brick.y + brick.h;
             ballSprite.y = y;
             vy = -vy;
@@ -203,7 +227,7 @@ void Ball::bounce(Brick& brick){
     //down left
     else if(vx < 0 && vy > 0){
         //bouncing off of bottom of brick
-        if(((brick.y - (prevY + h)))/vy > ((prevX - (brick.x + brick.w)))/vx){
+        if((((brick.y - (prevY + h)))/vy > ((prevX - (brick.x + brick.w)))/vx) || prevX <= (brick.x + brick.w)){
             y = brick.y - h;
             ballSprite.y = y;
             vy = -vy;

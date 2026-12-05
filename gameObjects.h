@@ -42,12 +42,14 @@ class Ball : public Entity{
         //going to need to do vector math for ball when colliding with paddle.
         //velocities will have to change based on angles, but speed should remain constant
         float speed;
+        float angle;
+        float radianNum;
         //player reference to do paddle + spawn math
         Ball(const Player& player);
         //to track previous location for collision math
         float prevX;
         float prevY;
         SDL_Rect ballSprite;
-        void move(int windowLeft, int windowRight, int windowTop, int windowBottom, const Player& player, Brick* cellMap[cellAmount][maxCellEntities]);
+        bool move(int windowLeft, int windowRight, int windowTop, int windowBottom, const Player& player, Brick* cellMap[cellAmount][maxCellEntities]);
         void bounce(Brick& brick);
 };
