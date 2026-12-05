@@ -1,6 +1,15 @@
 #include"entity.h"
 #include<SDL2/SDL.h>
 
+//window and cell related variables must be global now so both objects and main can access them for spatial partioning pooling
+const int windowWidth = 750;
+const int windowHeight = 800;
+const int maxCellEntities = 20;
+const int cellWidth = 75;
+const int cellHeight = 80;
+const int cellAmount = (windowWidth/cellWidth) * (windowHeight/cellHeight);
+
+
 //axis-aligned bounding box collision detection: this will be used a lot in the future
 //this won't be inline for the ROR project, but I wanted to practice it here since it makes sense scope-wise
 inline bool aabbCheck(const Entity& a, const Entity& b){
@@ -30,7 +39,15 @@ class Player : public Entity{
 
 class Ball : public Entity{
     public:
+        //going to need to do vector math for ball when colliding with paddle.
+        //velocities will have to change based on angles, but speed should remain constant
+        float speed;
+        //player reference to do paddle + spawn math
         Ball(const Player& player);
+        //to track previous location for collision math
+        float prevX;
+        float prevY;
         SDL_Rect ballSprite;
-        void move(int windowLeft, int windowRight, int windowTop, int windowBottom, const Player& player /*,Brick* cellObjects*/);
+        void move(int windowLeft, int windowRight, int windowTop, int windowBottom, const Player& player, Brick* cellMap[cellAmount][maxCellEntities]);
+        void bounce(Brick& brick);
 };

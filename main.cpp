@@ -48,12 +48,6 @@ int main(int argc, char* argv[]){
     //create a pointer for a window object and a renderer object that draws to the window
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
-    int windowWidth = 750;
-    int windowHeight = 800;
-    //cells for spatial partitioning method
-    int cellWidth = 75;
-    int cellHeight = 80;
-    int cellAmount = (windowWidth/cellWidth) * (windowHeight/cellHeight);
 
     SDL_Init(SDL_INIT_EVERYTHING);
 
@@ -66,10 +60,20 @@ int main(int argc, char* argv[]){
     //clears the entire screen with the current render color
     SDL_RenderClear(renderer);
 
+    //set limits and dimensions for the grid layout
     const int gridWidth = 15;
     const int brickAmount = 75;
     Brick* brickGrid = new Brick[brickAmount];
-    Brick* cellMap[cellAmount];
+
+    //first array = cells, nested array = bricks within that cell
+    Brick* cellMap[cellAmount][maxCellEntities] = {nullptr};
+
+    //track which index in a given cell to insert to next
+    int openCellIndeces[cellAmount];
+    for(int i = 0; i < cellAmount; i ++){
+        //they all start at 0
+        openCellIndeces[i] = 0;
+    }
 
     //render all bricks
     for(int i = 0; i < brickAmount; i++){
@@ -80,23 +84,29 @@ int main(int argc, char* argv[]){
     }
 
     //put brick pointers into spatial partitioning cells
+    //this only needs to be done once, since bricks do not move
     for(int i = 0; i < brickAmount; i++){
-
+        //turn cell coordinates into index math
+        //loop through all rows (y) that the brick takes up, then for each y, loop through each x it takes up
+        //we can assume they take up a rectangular space because they're all rectangles
+        Brick* currentBrick = &brickGrid[i];
+        int minY = (*currentBrick).y/cellHeight;
+        int maxY = ((*currentBrick).y + (*currentBrick).h - 1)/cellHeight;
+        int minX = (*currentBrick).x/cellWidth;
+        int maxX = ((*currentBrick).x + (*currentBrick).w - 1)/cellWidth;
+        for(int j = minY; j < maxY + 1; j++){
+            for(int k = minX; k < maxX + 1; k++){
+                int cellIndex = j * (windowWidth / cellWidth) + k;
+                cellMap[cellIndex][openCellIndeces[cellIndex]] = currentBrick;
+                openCellIndeces[cellIndex]++;
+            }
+        }
     }
 
     //spawn player
     Player player = Player(windowWidth/2, windowHeight - 100);
-    //draw player
-    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-    SDL_RenderFillRect(renderer, &player.sprite);
-
     //spawn ball
     Ball ball = Ball(player);
-    //draw ball
-    SDL_RenderFillRect(renderer, &ball.ballSprite);
-
-    //draws to the window everything you have queued up for the renderer
-    SDL_RenderPresent(renderer);
 
     //GAME LOOP
     bool running = true;
@@ -113,8 +123,11 @@ int main(int argc, char* argv[]){
             }
         }
     
+        //update player and ball position, then draw everything
+        //bricks are updated in the draw cycle if ball collides with them
+        //this will probably be wrapped into an update all or something in larger projects
         player.move(0, windowWidth);
-        ball.move(0, windowWidth, 0, windowHeight, player);
+        ball.move(0, windowWidth, 0, windowHeight, player, cellMap);
         drawAll(player, ball, brickGrid, brickAmount, gridWidth, renderer);
 
         //Cap frame rate (~60 FPS)
