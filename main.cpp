@@ -1,6 +1,8 @@
 #include<iostream>
 #include"gameObjects.h"
+#include<SDL_ttf.h>
 
+//set color based on row
 void setColor(int row, SDL_Renderer* renderer){
     switch (row)
     {
@@ -63,6 +65,29 @@ int main(int argc, char* argv[]){
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     //clears the entire screen with the current render color
     SDL_RenderClear(renderer);
+
+    TTF_Init();
+    TTF_Font* textFont = TTF_OpenFont("C:/GitHub/Breakout/CPP-Breakout-Clone/fonts/comic.ttf", 50);
+    if(textFont == nullptr){
+    std::cout << "Font error: " << TTF_GetError() << std::endl;
+    }
+
+    SDL_Surface* textSurface = TTF_RenderText_Solid(textFont, "your did iT!!1!1", {255, 255, 255});
+    SDL_Texture* textMessage = SDL_CreateTextureFromSurface(renderer, textSurface);
+
+    SDL_Rect textBox;
+    textBox.x = windowWidth/2;
+    textBox.y = windowHeight/2;
+    textBox.w = 200;
+    textBox.h = 200;
+
+    SDL_RenderCopy(renderer, textMessage, NULL, &textBox);
+
+    SDL_RenderDrawRect(renderer, &textBox);
+
+    SDL_RenderPresent(renderer);
+
+    SDL_Delay(5000);
 
     //set limits and dimensions for the grid layout
     const int gridWidth = 15;

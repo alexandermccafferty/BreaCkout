@@ -141,23 +141,31 @@ bool Ball::move(int windowLeft, int windowRight, int windowTop, int windowBottom
     if(aabbCheck(*this, player)){
         y = player.y - h;
         ballSprite.y = y;
+        //get center of ball and paddle
         float ballCenter = x + w/2;
         float paddleCenter = player.x + player.w/2;
+        //get distance between ball and paddle, absolute value
         float distanceRatio = std::abs(ballCenter - paddleCenter)/(player.w/2);
+        //angle can be anywhere from 60-15
         float maxAngle = 60;
         float angleRange = 45;
 
+        //angle calculations, change based on distance from center, convert to radians (roughly)
         float angle = (maxAngle - distanceRatio*angleRange) * radianNum;
 
+        //if on right of paddle go right, if on left go left
         if (ballCenter > paddleCenter) {
             vx = std::cos(angle)*speed;
         } else {
             vx = -std::cos(angle)*speed;
         }
 
+        //set y velocity to maintain vector speed
         vy = -std::sin(angle) * speed;
     }
 
+    //basically the same logic as checking what cells a brick is in
+    //check what cells the ball overlaps, check all bricks in those cells
     int minY = y/cellHeight;
     int maxY = (y + h - 1)/cellHeight;
     int minX = x/cellWidth;
@@ -169,7 +177,7 @@ bool Ball::move(int windowLeft, int windowRight, int windowTop, int windowBottom
                 int cellIndex = i * (windowWidth / cellWidth) + j;
                 if(cellMap[cellIndex][k] != nullptr && (*cellMap[cellIndex][k]).active && aabbCheck(*this, *cellMap[cellIndex][k])){
                     bounce(*cellMap[cellIndex][k]);
-                    return;
+                    return true;
                 }
             }
         }
