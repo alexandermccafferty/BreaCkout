@@ -40,6 +40,7 @@ bool reset(bool loseOrWin, SDL_Renderer* renderer, SDL_Window* window){
 
     if (textFont == nullptr) {
         std::cout << "Font error: " << TTF_GetError() << "\nTried path: " << fontPath << std::endl;
+        TTF_CloseFont(textFont);
         return 0;
     }
     
@@ -67,6 +68,7 @@ bool reset(bool loseOrWin, SDL_Renderer* renderer, SDL_Window* window){
                         return 1;
                     }
                     else{
+                        TTF_CloseFont(textFont);
                         return 0;
                     }
                 }
@@ -139,6 +141,7 @@ bool reset(bool loseOrWin, SDL_Renderer* renderer, SDL_Window* window){
 
         SDL_RenderPresent(renderer);
 
+        //free textures when done
         SDL_DestroyTexture(status);
         SDL_DestroyTexture(retryText);
         SDL_DestroyTexture(quitText);
@@ -276,6 +279,10 @@ int main(int argc, char* argv[]){
             if(!choice){
                 //quit
                 running = false;
+                delete[] brickGrid;
+                SDL_DestroyRenderer(renderer);
+                SDL_DestroyWindow(window);
+                TTF_Quit();
                 SDL_Quit();
                 break;
             }
@@ -313,6 +320,10 @@ int main(int argc, char* argv[]){
             if(!choice){
                 //quit
                 running = false;
+                delete[] brickGrid;
+                SDL_DestroyRenderer(renderer);
+                SDL_DestroyWindow(window);
+                TTF_Quit();
                 SDL_Quit();
                 break;
             }
@@ -341,6 +352,10 @@ int main(int argc, char* argv[]){
         //Cap frame rate (~60 FPS)
         SDL_Delay(16);
     }
-
+    delete[] brickGrid;
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    TTF_Quit();
+    SDL_Quit();
     return 0;
 }

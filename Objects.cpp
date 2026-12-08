@@ -211,14 +211,15 @@ void Ball::bounce(Brick& brick){
             //since we default to bounce sideways on tie, we need to check the case that we have a neighbor to our bounce direction and go down anyway
             //get address of neighbor in bounce direction and check if it is on the same y level and active
             Brick* neighbor = &brick - 1;
-            if((*neighbor).y = brick.y && (*neighbor).active){
+            if((*neighbor).y == brick.y && (*neighbor).active){
                 y = brick.y + brick.h;
                 ballSprite.y = y;
                 vy = -vy;
-            }
+            } else{
             x = brick.x - w;
             ballSprite.x = x;
             vx = -vx;
+            }
         }
     }
     //down right
@@ -232,14 +233,15 @@ void Ball::bounce(Brick& brick){
         //bounce off right side if its a side bounce or tied 
         else{
             Brick* neighbor = &brick - 1;
-            if((*neighbor).y = brick.y && (*neighbor).active){
-                y = brick.y + brick.h;
+            if((*neighbor).y == brick.y && (*neighbor).active){
+                y = brick.y - h;
                 ballSprite.y = y;
                 vy = -vy;
-            }
+            } else{
             x = brick.x - w;
             ballSprite.x = x;
             vx = -vx;
+            }
         }
     }
     //up left
@@ -253,14 +255,15 @@ void Ball::bounce(Brick& brick){
         //bounce off left side if its a side bounce or tied 
         else{
             Brick* neighbor = &brick + 1;
-            if((*neighbor).y = brick.y && (*neighbor).active){
+            if((*neighbor).y == brick.y && (*neighbor).active){
                 y = brick.y + brick.h;
                 ballSprite.y = y;
                 vy = -vy;
-            }
+            } else{
             x = brick.x + brick.w;
             ballSprite.x = x;
             vx = -vx;
+            }
         }
     }
     //down left
@@ -274,14 +277,15 @@ void Ball::bounce(Brick& brick){
         //bounce off left side if its a side bounce or tied 
         else{
             Brick* neighbor = &brick + 1;
-            if((*neighbor).y = brick.y && (*neighbor).active){
-                y = brick.y + brick.h;
+            if((*neighbor).y == brick.y && (*neighbor).active){
+                y = brick.y - h;
                 ballSprite.y = y;
                 vy = -vy;
-            }
+            } else{
             x = brick.x + brick.w;
             ballSprite.x = x;
             vx = -vx;
+            }
         }
     }
     Brick::decrementBrick();
