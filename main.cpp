@@ -1,6 +1,8 @@
 #include<iostream>
 #include"gameObjects.h"
 #include<SDL_ttf.h>
+#include <filesystem>
+#include <fstream>
 
 //set color based on row
 void setColor(int row, SDL_Renderer* renderer){
@@ -26,6 +28,130 @@ void setColor(int row, SDL_Renderer* renderer){
     }
 }
 
+//pass false for lose, true for win
+//return 0 for exit, 1 for retry, 2 for no decision
+bool reset(bool loseOrWin, SDL_Renderer* renderer, SDL_Window* window){
+    bool running = true;
+    bool retry = true;
+
+    //get individual file path for fonts
+    std::filesystem::path fontPath = std::filesystem::current_path().parent_path() / "fonts" / "comic.ttf";
+    TTF_Font* textFont = TTF_OpenFont(fontPath.string().c_str(), 50);
+
+    if (textFont == nullptr) {
+        std::cout << "Font error: " << TTF_GetError() << "\nTried path: " << fontPath << std::endl;
+        return 0;
+    }
+    
+    //reset menu loop
+    while(running){
+        //PollEvent loop, similar to main
+        SDL_Event event;
+        while(SDL_PollEvent(&event)){
+            if(event.type == SDL_QUIT){
+                running = false;
+                TTF_CloseFont(textFont);
+                return false;
+            }
+            //Use SDL_KEYDOWN instead, to get OS hold down key delay window, making it feels more smooth
+            //can use event.key.repeat = 0 to disable holding
+            else if(event.type == SDL_KEYDOWN){
+                if(event.key.keysym.scancode == SDL_SCANCODE_UP || event.key.keysym.scancode == SDL_SCANCODE_DOWN || event.key.keysym.scancode == SDL_SCANCODE_W || event.key.keysym.scancode == SDL_SCANCODE_S){
+                    //retry true = retry, retry false = quit
+                    retry = !retry;
+                }
+                //lock in the decision with space
+                else if(event.key.keysym.scancode == SDL_SCANCODE_SPACE){
+                    if(retry){
+                        TTF_CloseFont(textFont);
+                        return 1;
+                    }
+                    else{
+                        return 0;
+                    }
+                }
+            }
+        }
+
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+        SDL_RenderClear(renderer);
+
+        //initialize text surface
+        SDL_Surface* textSurface = nullptr;
+
+
+        if(loseOrWin){
+            textSurface = TTF_RenderText_Solid(textFont, "Your did it", {255, 255, 255});
+        }
+        else{
+            textSurface = TTF_RenderText_Solid(textFont, "Lose :(", {255, 255, 255});
+        }
+
+        //turn text surface into drawable texture
+        SDL_Texture* status = SDL_CreateTextureFromSurface(renderer, textSurface);
+        //free texture when done
+        SDL_FreeSurface(textSurface);
+
+        SDL_Texture* retryText = nullptr;
+        SDL_Texture* quitText = nullptr;
+        //do the same create text surface into create texture process for retry and quit
+        if(retry){
+            //if retry is true, make it red
+            textSurface = TTF_RenderText_Solid(textFont, "Retry", {255, 0, 0});
+            retryText = SDL_CreateTextureFromSurface(renderer, textSurface);
+            SDL_FreeSurface(textSurface);
+
+            textSurface = TTF_RenderText_Solid(textFont, "Quit", {255, 255, 255});
+            quitText = SDL_CreateTextureFromSurface(renderer, textSurface);
+            SDL_FreeSurface(textSurface);
+        }else{
+            //if retry is false make quit red
+            textSurface = TTF_RenderText_Solid(textFont, "Retry", {255, 255, 255});
+            retryText = SDL_CreateTextureFromSurface(renderer, textSurface);
+            SDL_FreeSurface(textSurface);
+
+            textSurface = TTF_RenderText_Solid(textFont, "Quit", {255, 0, 0});
+            quitText = SDL_CreateTextureFromSurface(renderer, textSurface);
+            SDL_FreeSurface(textSurface);
+        }
+
+        //create and copy to all the text boxes
+        SDL_Rect statusBox;
+        statusBox.w = 300;
+        statusBox.h = 200;
+        statusBox.x = windowWidth/2 - statusBox.w/2;
+        statusBox.y = 50;
+        SDL_RenderCopy(renderer, status, NULL, &statusBox);
+
+        SDL_Rect retryBox;
+        retryBox.w = 200;
+        retryBox.h = 125;
+        retryBox.x = windowWidth/2 - retryBox.w/2;
+        retryBox.y = statusBox.y + statusBox.h + 150;
+        SDL_RenderCopy(renderer, retryText, NULL, &retryBox);
+
+        SDL_Rect quitBox;
+        quitBox.w = 200;
+        quitBox.h = 125;
+        quitBox.x = windowWidth/2 - quitBox.w/2;
+        quitBox.y = retryBox.y + retryBox.h + 100;
+        SDL_RenderCopy(renderer, quitText, NULL, &quitBox);
+
+        SDL_RenderPresent(renderer);
+
+        SDL_DestroyTexture(status);
+        SDL_DestroyTexture(retryText);
+        SDL_DestroyTexture(quitText);
+
+        SDL_Delay(16);
+    }
+    //close font when done
+    TTF_CloseFont(textFont);
+    //default to a true return
+    return true;
+}
+
+
 //draw player, active bricks, and ball (once ball is done)
 void drawAll(const Player& player, const Ball& ball, Brick* brickGrid, int brickAmount, int gridWidth, SDL_Renderer* renderer){
     SDL_SetRenderDrawColor(renderer, 0, 0 ,0, 255);
@@ -50,12 +176,15 @@ void drawAll(const Player& player, const Ball& ball, Brick* brickGrid, int brick
     SDL_RenderPresent(renderer);
 }
 
+
+//MAIN FUNCTION
 int main(int argc, char* argv[]){
     //create a pointer for a window object and a renderer object that draws to the window
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
 
     SDL_Init(SDL_INIT_EVERYTHING);
+    TTF_Init();
 
     //give the window position and dimensions
     window = SDL_CreateWindow("BreaC++out", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, windowWidth, windowHeight, 0);
@@ -66,28 +195,7 @@ int main(int argc, char* argv[]){
     //clears the entire screen with the current render color
     SDL_RenderClear(renderer);
 
-    TTF_Init();
-    TTF_Font* textFont = TTF_OpenFont("C:/GitHub/Breakout/CPP-Breakout-Clone/fonts/comic.ttf", 50);
-    if(textFont == nullptr){
-    std::cout << "Font error: " << TTF_GetError() << std::endl;
-    }
-
-    SDL_Surface* textSurface = TTF_RenderText_Solid(textFont, "your did iT!!1!1", {255, 255, 255});
-    SDL_Texture* textMessage = SDL_CreateTextureFromSurface(renderer, textSurface);
-
-    SDL_Rect textBox;
-    textBox.x = windowWidth/2;
-    textBox.y = windowHeight/2;
-    textBox.w = 200;
-    textBox.h = 200;
-
-    SDL_RenderCopy(renderer, textMessage, NULL, &textBox);
-
-    SDL_RenderDrawRect(renderer, &textBox);
-
     SDL_RenderPresent(renderer);
-
-    SDL_Delay(5000);
 
     //set limits and dimensions for the grid layout
     const int gridWidth = 15;
@@ -157,9 +265,78 @@ int main(int argc, char* argv[]){
         //this will probably be wrapped into an update all or something in larger projects
         player.move(0, windowWidth);
         if(!ball.move(0, windowWidth, 0, windowHeight, player, cellMap)){
-
+            //turn everything off and trigger lose
+            ball.active = false;
+            player.active = false;
+            for(int i = 0; i < brickAmount; i++){
+                brickGrid[i].active = false;
+            }
+            //false = loss, true = win
+            int choice = reset(false, renderer, window);
+            if(!choice){
+                //quit
+                running = false;
+                SDL_Quit();
+                break;
+            }
+            else{
+                //reset everything for retry
+                player.active = true;
+                ball.active = true;
+                for(int i = 0; i < brickAmount; i++){
+                    brickGrid[i].active = true;
+                }
+                //relocate player
+                player.x = windowWidth/2 - player.w/2;
+                player.sprite.x = player.x;
+                //relocate ball
+                ball.x = windowWidth/2 - ball.w/2;
+                ball.y = player.y - ball.h;
+                ball.ballSprite.x = ball.x;
+                ball.ballSprite.y = ball.y;
+                ball.angle = 45*ball.radianNum;
+                ball.vx = std::cos(ball.angle) * ball.speed;
+                ball.vy = std::sin(ball.angle) * -ball.speed;
+                Brick::resetActive();
+            }
         }
         drawAll(player, ball, brickGrid, brickAmount, gridWidth, renderer);
+        if(Brick::getActive() == 0 && ball.y <= 0){
+            //turn everything off and trigger win
+            ball.active = false;
+            player.active = false;
+            for(int i = 0; i < brickAmount; i++){
+                brickGrid[i].active = false;
+            }
+            //false = loss, true = win
+            int choice = reset(true, renderer, window);
+            if(!choice){
+                //quit
+                running = false;
+                SDL_Quit();
+                break;
+            }
+            else{
+                //reset everything for retry
+                player.active = true;
+                ball.active = true;
+                for(int i = 0; i < brickAmount; i++){
+                    brickGrid[i].active = true;
+                }
+                //relocate player
+                player.x = windowWidth/2 - player.w/2;
+                player.sprite.x = player.x;
+                //relocate ball
+                ball.x = windowWidth/2 - ball.w/2;
+                ball.y = player.y - ball.h;
+                ball.ballSprite.x = ball.x;
+                ball.ballSprite.y = ball.y;
+                ball.angle = 45*ball.radianNum;
+                ball.vx = std::cos(ball.angle) * ball.speed;
+                ball.vy = std::sin(ball.angle) * -ball.speed;
+                Brick::resetActive();
+            }
+        }
 
         //Cap frame rate (~60 FPS)
         SDL_Delay(16);

@@ -7,7 +7,6 @@ int Brick::activeBricks = 75;
 //default constructor
 Brick::Brick(){
     active = true;
-    vx = 5;
     w = 50;
     h = 15;
     yOffset = 150;
@@ -20,11 +19,11 @@ Brick::Brick(){
 void Brick::setLocation(int index, int gridWidth){
     //math to turn x and y positions into indexes
     //y works because c++ truncates ints
-    x = ((index % gridWidth)*w + brickGap/2);
+    x = ((index % gridWidth)*w);
     y = ((index/gridWidth)*h + yOffset);
     //set rectangle drawing position to this as well
-    rectangle.x = x;
-    rectangle.y = y;
+    rectangle.x = x + brickGap/2;
+    rectangle.y = y + brickGap/2;
 }
 
 //decrement global brick counter to reach a win condition
@@ -32,10 +31,19 @@ void Brick::decrementBrick(){
     activeBricks--;
 }
 
+int Brick::getActive(){
+    return activeBricks;
+}
+
+void Brick::resetActive(){
+    activeBricks = 75;
+}
+
 
 
 //PLAYER CLASS
 Player::Player(int xStart, int yStart){
+    active = true;
     h = 8;
     w = 100;
     //to make start position centered for good looking sake
@@ -106,83 +114,86 @@ Ball::Ball(const Player& player){
 
 //move and check bounds + collisions
 bool Ball::move(int windowLeft, int windowRight, int windowTop, int windowBottom, const Player& player, Brick* cellMap[cellAmount][maxCellEntities]){
-    prevX = x;
-    prevY = y;
-    x += vx;
-    y += vy;
-    ballSprite.x = static_cast<int>(std::round(x));
-    ballSprite.y = static_cast<int>(std::round(y));
-
-    //wall checks
-    if(x < windowLeft){
-        x = windowLeft;
+    if(active){
         prevX = x;
-        ballSprite.x = windowLeft;
-        vx = -vx;
-    } else if (x + w > windowRight){
-        x = windowRight - w;
-        prevX = x;
-        ballSprite.x = windowRight - w;
-        vx = - vx;
-    }
-    //top check: ADD WIN CHECK WHEN BRICKS LEFT = 0
-    if(y < windowTop){
-        y = windowTop;
         prevY = y;
-        ballSprite.y = windowTop;
-        vy = -vy;
-    }
-    //add lose case for bottom
-    if(y > windowBottom){
-        return false;
-    }
+        x += vx;
+        y += vy;
+        ballSprite.x = static_cast<int>(std::round(x));
+        ballSprite.y = static_cast<int>(std::round(y));
 
-    //paddle check
-    if(aabbCheck(*this, player)){
-        y = player.y - h;
-        ballSprite.y = y;
-        //get center of ball and paddle
-        float ballCenter = x + w/2;
-        float paddleCenter = player.x + player.w/2;
-        //get distance between ball and paddle, absolute value
-        float distanceRatio = std::abs(ballCenter - paddleCenter)/(player.w/2);
-        //angle can be anywhere from 60-15
-        float maxAngle = 60;
-        float angleRange = 45;
-
-        //angle calculations, change based on distance from center, convert to radians (roughly)
-        float angle = (maxAngle - distanceRatio*angleRange) * radianNum;
-
-        //if on right of paddle go right, if on left go left
-        if (ballCenter > paddleCenter) {
-            vx = std::cos(angle)*speed;
-        } else {
-            vx = -std::cos(angle)*speed;
+        //wall checks
+        if(x < windowLeft){
+            x = windowLeft;
+            ballSprite.x = windowLeft;
+            vx = -vx;
+        } else if (x + w > windowRight){
+            x = windowRight - w;
+            ballSprite.x = windowRight - w;
+            vx = - vx;
+        }
+        //top check
+        if(y < windowTop){
+            y = windowTop;
+            ballSprite.y = windowTop;
+            vy = -vy;
+        }
+        //add lose case for bottom
+        if(y + h >= windowBottom){
+            y = windowBottom - h;
+            return false;
         }
 
-        //set y velocity to maintain vector speed
-        vy = -std::sin(angle) * speed;
-    }
+        //paddle check
+        if(aabbCheck(*this, player)){
+            y = player.y - h;
+            ballSprite.y = y;
+            //get center of ball and paddle
+            float ballCenter = x + w/2;
+            float paddleCenter = player.x + player.w/2;
+            //get distance between ball and paddle, absolute value
+            float distanceRatio = std::abs(ballCenter - paddleCenter)/(player.w/2);
+            //angle can be anywhere from 60-15
+            float maxAngle = 60;
+            float angleRange = 45;
 
-    //basically the same logic as checking what cells a brick is in
-    //check what cells the ball overlaps, check all bricks in those cells
-    int minY = y/cellHeight;
-    int maxY = (y + h - 1)/cellHeight;
-    int minX = x/cellWidth;
-    int maxX = (x + w - 1)/cellWidth;
+            //angle calculations, change based on distance from center, convert to radians (roughly)
+            float angle = (maxAngle - distanceRatio*angleRange) * radianNum;
 
-    for(int i = minY; i < maxY + 1; i++){
-        for(int j = minX; j < maxX + 1; j++){
-            for(int k = 0; k < maxCellEntities; k++){
-                int cellIndex = i * (windowWidth / cellWidth) + j;
-                if(cellMap[cellIndex][k] != nullptr && (*cellMap[cellIndex][k]).active && aabbCheck(*this, *cellMap[cellIndex][k])){
-                    bounce(*cellMap[cellIndex][k]);
-                    return true;
+            //if on right of paddle go right, if on left go left
+            if (ballCenter > paddleCenter) {
+                vx = std::cos(angle)*speed;
+            } else {
+                vx = -std::cos(angle)*speed;
+            }
+
+            //set y velocity to maintain vector speed
+            vy = -std::sin(angle) * speed;
+        }
+
+        //basically the same logic as checking what cells a brick is in
+        //check what cells the ball overlaps, check all bricks in those cells
+        int minY = y/cellHeight;
+        int maxY = (y + h - 1)/cellHeight;
+        int minX = x/cellWidth;
+        int maxX = (x + w - 1)/cellWidth;
+
+        for(int i = minY; i < maxY + 1; i++){
+            for(int j = minX; j < maxX + 1; j++){
+                for(int k = 0; k < maxCellEntities; k++){
+                    int cellIndex = i * (windowWidth / cellWidth) + j;
+                    if(cellMap[cellIndex][k] != nullptr && (*cellMap[cellIndex][k]).active && aabbCheck(*this, *cellMap[cellIndex][k])){
+                        bounce(*cellMap[cellIndex][k]);
+                        return true;
+                    }
                 }
             }
         }
+        return true;
     }
-    return true;
+    else{
+        return false;
+    }
 }
 
 //too complicated for a comment, this will be written about in detail in readme
@@ -190,13 +201,21 @@ void Ball::bounce(Brick& brick){
     //up right
     if(vx > 0 && vy < 0){
         //bouncing off of bottom of brick
-        if((((prevY - (brick.y + brick.h)))/vy > ((brick.x - (prevX + w)))/vx) || prevX + w >= brick.x){
+        if(std::abs(((prevY - (brick.y + brick.h))/vy)) > std::abs((((brick.x - (prevX + w)))/vx)) || prevX + w > brick.x){
             y = brick.y + brick.h;
             ballSprite.y = y;
             vy = -vy;
         }
         //bounce off right side if its a side bounce or tied 
         else{
+            //since we default to bounce sideways on tie, we need to check the case that we have a neighbor to our bounce direction and go down anyway
+            //get address of neighbor in bounce direction and check if it is on the same y level and active
+            Brick* neighbor = &brick - 1;
+            if((*neighbor).y = brick.y && (*neighbor).active){
+                y = brick.y + brick.h;
+                ballSprite.y = y;
+                vy = -vy;
+            }
             x = brick.x - w;
             ballSprite.x = x;
             vx = -vx;
@@ -205,13 +224,19 @@ void Ball::bounce(Brick& brick){
     //down right
     else if(vx > 0 && vy > 0){
         //bouncing off of top of brick
-        if((((brick.y - (prevY + h)))/vy > ((brick.x - (prevX + w)))/vx) || prevX + w >= brick.x){
+        if(std::abs((((brick.y - (prevY + h)))/vy)) > std::abs(((brick.x - (prevX + w))/vx)) || prevX + w > brick.x){
             y = brick.y - h;
             ballSprite.y = y;
             vy = -vy;
         }
         //bounce off right side if its a side bounce or tied 
         else{
+            Brick* neighbor = &brick - 1;
+            if((*neighbor).y = brick.y && (*neighbor).active){
+                y = brick.y + brick.h;
+                ballSprite.y = y;
+                vy = -vy;
+            }
             x = brick.x - w;
             ballSprite.x = x;
             vx = -vx;
@@ -220,13 +245,19 @@ void Ball::bounce(Brick& brick){
     //up left
     else if(vx < 0 && vy < 0){
         //bouncing off of bottom of brick
-        if((((prevY - (brick.y + brick.h)))/vy > ((prevX - (brick.x + brick.w)))/vx) || prevX <= (brick.x + brick.w)){
+        if(std::abs((((prevY - (brick.y + brick.h)))/vy)) > std::abs(((prevX - (brick.x + brick.w)))/vx) || prevX < (brick.x + brick.w)){
             y = brick.y + brick.h;
             ballSprite.y = y;
             vy = -vy;
         }
         //bounce off left side if its a side bounce or tied 
         else{
+            Brick* neighbor = &brick + 1;
+            if((*neighbor).y = brick.y && (*neighbor).active){
+                y = brick.y + brick.h;
+                ballSprite.y = y;
+                vy = -vy;
+            }
             x = brick.x + brick.w;
             ballSprite.x = x;
             vx = -vx;
@@ -235,17 +266,24 @@ void Ball::bounce(Brick& brick){
     //down left
     else if(vx < 0 && vy > 0){
         //bouncing off of bottom of brick
-        if((((brick.y - (prevY + h)))/vy > ((prevX - (brick.x + brick.w)))/vx) || prevX <= (brick.x + brick.w)){
+        if(std::abs((((brick.y - (prevY + h)))/vy)) > std::abs(((prevX - (brick.x + brick.w)))/vx) || prevX < (brick.x + brick.w)){
             y = brick.y - h;
             ballSprite.y = y;
             vy = -vy;
         }
         //bounce off left side if its a side bounce or tied 
         else{
+            Brick* neighbor = &brick + 1;
+            if((*neighbor).y = brick.y && (*neighbor).active){
+                y = brick.y + brick.h;
+                ballSprite.y = y;
+                vy = -vy;
+            }
             x = brick.x + brick.w;
             ballSprite.x = x;
             vx = -vx;
         }
     }
+    Brick::decrementBrick();
     brick.active = false;
 }

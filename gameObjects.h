@@ -25,6 +25,8 @@ class Brick : public Entity{
         void setLocation(int index, int width);
         static void decrementBrick();
         SDL_Rect rectangle;
+        static int getActive();
+        static void resetActive();
     private:
         int yOffset; //to push bricks off of top of screen
         int brickGap; //space between the bricks
