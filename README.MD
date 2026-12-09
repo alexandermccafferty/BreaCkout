@@ -1,5 +1,7 @@
 **BreaC++out:**
 
+**Collision system has some remaining bugs, but I'm going to move on for now, it's finals week**
+
 This is the second project in my 3DS development progression. Through this project, I aimed to learn deeper class structure + game states, custom optimized collisions, SDL2 usage.
 
 **Functionality:** It's Breakout. Use arrow keys or a d to move, break all the bricks and hit the top wall to win. Ball can only hit one brick per frame, and ricochet angle changes based on where on the paddle you hit. Use space to select an option on the retry menu.
