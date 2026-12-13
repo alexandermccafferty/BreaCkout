@@ -53,5 +53,6 @@ class Ball : public Entity{
         float prevY;
         SDL_Rect ballSprite;
         bool move(int windowLeft, int windowRight, int windowTop, int windowBottom, const Player& player, Brick* cellMap[cellAmount][maxCellEntities]);
+        float getCollisionTime(const Brick& brick);
         void bounce(Brick& brick);
 };

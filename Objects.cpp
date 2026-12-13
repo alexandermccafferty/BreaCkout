@@ -112,6 +112,16 @@ Ball::Ball(const Player& player){
     ballSprite.h = h;
 }
 
+//get earliest time to collide with a given brick
+float Ball::getCollisionTime(const Brick& brick){
+    float tx = 2;
+    float ty = 2;
+    //check horizontal time
+    if(vx > 0){
+        
+    }
+}
+
 //move and check bounds + collisions
 bool Ball::move(int windowLeft, int windowRight, int windowTop, int windowBottom, const Player& player, Brick* cellMap[cellAmount][maxCellEntities]){
     if(active){
@@ -183,6 +193,7 @@ bool Ball::move(int windowLeft, int windowRight, int windowTop, int windowBottom
                 for(int k = 0; k < maxCellEntities; k++){
                     int cellIndex = i * (windowWidth / cellWidth) + j;
                     if(cellMap[cellIndex][k] != nullptr && (*cellMap[cellIndex][k]).active && aabbCheck(*this, *cellMap[cellIndex][k])){
+                        //IN HERE, ADD getCollisionTime() CHECK, AND BOUNCE OFF OF THE EARLIEST COLLISION TIME
                         bounce(*cellMap[cellIndex][k]);
                         return true;
                     }
@@ -196,6 +207,7 @@ bool Ball::move(int windowLeft, int windowRight, int windowTop, int windowBottom
     }
 }
 
+//ADD 3 WAY TIE FIX, ADJUST BOUNCE TO USE TX OR TY
 //too complicated for a comment, this will be written about in detail in readme
 void Ball::bounce(Brick& brick){
     //up right
@@ -268,7 +280,7 @@ void Ball::bounce(Brick& brick){
     }
     //down left
     else if(vx < 0 && vy > 0){
-        //bouncing off of bottom of brick
+        //bouncing off of top of brick
         if(std::abs((((brick.y - (prevY + h)))/vy)) > std::abs(((prevX - (brick.x + brick.w)))/vx) || prevX < (brick.x + brick.w)){
             y = brick.y - h;
             ballSprite.y = y;
