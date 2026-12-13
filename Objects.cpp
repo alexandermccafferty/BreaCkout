@@ -1,6 +1,7 @@
 //brick count will be 15 per row, screen width is 750, brick width of 50. height of 15 for now.
 #include"gameObjects.h"
 #include<cmath>
+#include <algorithm>
 
 int Brick::activeBricks = 75;
 
@@ -111,24 +112,36 @@ Ball::Ball(const Player& player){
     ballSprite.w = w;
     ballSprite.h = h;
 }
-
 //get earliest time to collide with a given brick
-float Ball::getCollisionTime(const Brick& brick){
+CollisionData Ball::getCollisionTime(const Brick& brick){
     float tx = 2;
     float ty = 2;
     //check horizontal time
     if(vx > 0){
-        
+        tx = (brick.x - (prevX + w))/vx;
+    } else if (vx < 0){
+        tx = ((brick.x + brick.w) - prevX)/vx;
     }
+
+    //check vertical time
+    if(vy > 0){
+        ty = (brick.y - (prevY + h))/vy;
+    } else if(vy < 0){
+        ty = ((brick.y + brick.h) - prevY)/vy;
+    }
+
+    //return all collision data, time being whatever it hit second due to our collision logic
+    return {std::max(tx, ty), tx, ty};
 }
 
 //move and check bounds + collisions
-bool Ball::move(int windowLeft, int windowRight, int windowTop, int windowBottom, const Player& player, Brick* cellMap[cellAmount][maxCellEntities]){
+bool Ball::move(int windowLeft, int windowRight, int windowTop, int windowBottom, const Player& player, Brick* cellMap[cellAmount][maxCellEntities], const Brick* brickGrid){
     if(active){
         prevX = x;
         prevY = y;
         x += vx;
         y += vy;
+        //clean up sprite drawing by rounding float positions to ints
         ballSprite.x = static_cast<int>(std::round(x));
         ballSprite.y = static_cast<int>(std::round(y));
 
@@ -187,18 +200,38 @@ bool Ball::move(int windowLeft, int windowRight, int windowTop, int windowBottom
         int maxY = (y + h - 1)/cellHeight;
         int minX = x/cellWidth;
         int maxX = (x + w - 1)/cellWidth;
+        //2 so that the first number is guaranteed to be under it
+        float lowestTime = 2;
+        Brick* closestBrick = nullptr;
+        float tempTime = 0;
+        float tempX = 0;
+        float tempY = 0;
 
+        //loop through all y cells ball overlaps
         for(int i = minY; i < maxY + 1; i++){
+            //for each y cell, loop through each x cell ball overlaps
             for(int j = minX; j < maxX + 1; j++){
+                //loop through each entity in the current cell
                 for(int k = 0; k < maxCellEntities; k++){
+                    //get a tracker for the index of the current cell
                     int cellIndex = i * (windowWidth / cellWidth) + j;
+                    //for each brick in the current cell, see if it is active and if we overlap it
                     if(cellMap[cellIndex][k] != nullptr && (*cellMap[cellIndex][k]).active && aabbCheck(*this, *cellMap[cellIndex][k])){
-                        //IN HERE, ADD getCollisionTime() CHECK, AND BOUNCE OFF OF THE EARLIEST COLLISION TIME
-                        bounce(*cellMap[cellIndex][k]);
-                        return true;
+                        //if we overlap a brick, get how long it would take for us to hit it
+                        tempTime = getCollisionTime(*cellMap[cellIndex][k]).time;
+                        //keep replacing lowestTime for each brick we collide with this frame
+                        if(tempTime < lowestTime){
+                            lowestTime = tempTime;
+                            tempX = getCollisionTime(*cellMap[cellIndex][k]).tx;
+                            tempY = getCollisionTime(*cellMap[cellIndex][k]).ty;
+                            closestBrick = cellMap[cellIndex][k];
+                        }
                     }
                 }
             }
+        }
+        if(closestBrick != nullptr){
+            bounce(*closestBrick, brickGrid, tempX, tempY);
         }
         return true;
     }
@@ -207,99 +240,115 @@ bool Ball::move(int windowLeft, int windowRight, int windowTop, int windowBottom
     }
 }
 
-//ADD 3 WAY TIE FIX, ADJUST BOUNCE TO USE TX OR TY
+
 //too complicated for a comment, this will be written about in detail in readme
-void Ball::bounce(Brick& brick){
-    //up right
-    if(vx > 0 && vy < 0){
-        //bouncing off of bottom of brick
-        if(std::abs(((prevY - (brick.y + brick.h))/vy)) > std::abs((((brick.x - (prevX + w)))/vx)) || prevX + w > brick.x){
-            y = brick.y + brick.h;
-            ballSprite.y = y;
-            vy = -vy;
+void Ball::bounce(Brick& brick, const Brick* brickGrid, float tx, float ty){
+    Brick* xNeighbor = nullptr;
+    Brick* yNeighbor = nullptr;
+    
+    //tie (hitting corner of checked brick)
+    //use a small buffer to account for floating point trig math (AI suggested this when grading my revised collision system)
+    if(std::abs(tx - ty) < 0.001f){
+        //get neighbors
+        //x neighbor will never need a bounds check, walls prevent that case from happening
+        if(vx > 0){
+            xNeighbor = &brick - 1;
         }
-        //bounce off right side if its a side bounce or tied 
         else{
-            //since we default to bounce sideways on tie, we need to check the case that we have a neighbor to our bounce direction and go down anyway
-            //get address of neighbor in bounce direction and check if it is on the same y level and active
-            Brick* neighbor = &brick - 1;
-            if((*neighbor).y == brick.y && (*neighbor).active){
-                y = brick.y + brick.h;
-                ballSprite.y = y;
-                vy = -vy;
-            } else{
-            x = brick.x - w;
-            ballSprite.x = x;
-            vx = -vx;
+            xNeighbor = &brick + 1;
+        }
+
+        //y does need to be checked
+        if(vy > 0){
+            //subtracting brickGrid (pointer to start of array) from brick pointer gives us the index of that poiner, allowing us to bounds check
+            //check if brick's index is >= gridWidth, so that we don't subtract out of bounds
+            if(&brick - brickGrid >= gridWidth){
+                yNeighbor = &brick - gridWidth;
             }
         }
-    }
-    //down right
-    else if(vx > 0 && vy > 0){
-        //bouncing off of top of brick
-        if(std::abs((((brick.y - (prevY + h)))/vy)) > std::abs(((brick.x - (prevX + w))/vx)) || prevX + w > brick.x){
-            y = brick.y - h;
-            ballSprite.y = y;
-            vy = -vy;
-        }
-        //bounce off right side if its a side bounce or tied 
         else{
-            Brick* neighbor = &brick - 1;
-            if((*neighbor).y == brick.y && (*neighbor).active){
+            //check if index of brick is above the bottom row. if it isn't we can't have a brick below it
+            if(&brick - brickGrid < brickAmount - gridWidth){
+                yNeighbor = &brick + gridWidth;
+            }
+        }
+
+        //if a neighbor is active, make it inactive and bounce opposite of which neighbor it was (x or y)
+        if((*xNeighbor).y == brick.y && (*xNeighbor).active){
+            if(vy > 0){
                 y = brick.y - h;
-                ballSprite.y = y;
-                vy = -vy;
             } else{
-            x = brick.x - w;
-            ballSprite.x = x;
-            vx = -vx;
-            }
-        }
-    }
-    //up left
-    else if(vx < 0 && vy < 0){
-        //bouncing off of bottom of brick
-        if(std::abs((((prevY - (brick.y + brick.h)))/vy)) > std::abs(((prevX - (brick.x + brick.w)))/vx) || prevX < (brick.x + brick.w)){
-            y = brick.y + brick.h;
-            ballSprite.y = y;
-            vy = -vy;
-        }
-        //bounce off left side if its a side bounce or tied 
-        else{
-            Brick* neighbor = &brick + 1;
-            if((*neighbor).y == brick.y && (*neighbor).active){
                 y = brick.y + brick.h;
-                ballSprite.y = y;
-                vy = -vy;
-            } else{
-            x = brick.x + brick.w;
-            ballSprite.x = x;
-            vx = -vx;
             }
-        }
-    }
-    //down left
-    else if(vx < 0 && vy > 0){
-        //bouncing off of top of brick
-        if(std::abs((((brick.y - (prevY + h)))/vy)) > std::abs(((prevX - (brick.x + brick.w)))/vx) || prevX < (brick.x + brick.w)){
-            y = brick.y - h;
-            ballSprite.y = y;
+            ballSprite.y = static_cast<int>(std::round(y));
             vy = -vy;
+            (*xNeighbor).active = false;
+            Brick::decrementBrick();
         }
-        //bounce off left side if its a side bounce or tied 
-        else{
-            Brick* neighbor = &brick + 1;
-            if((*neighbor).y == brick.y && (*neighbor).active){
-                y = brick.y - h;
-                ballSprite.y = y;
-                vy = -vy;
+        if(yNeighbor != nullptr && (*yNeighbor).active){
+            if(vx > 0){
+                x = brick.x - w;
             } else{
-            x = brick.x + brick.w;
-            ballSprite.x = x;
-            vx = -vx;
+                x = brick.x + brick.w;
             }
+            ballSprite.x = static_cast<int>(std::round(x));
+            vx = -vx;
+            (*yNeighbor).active = false;
+            Brick::decrementBrick();
+        }
+        //if no neighbors are active, do a reverse in both directions and deactivate brick instead of the neighbors
+        else if((yNeighbor == nullptr || !(*yNeighbor).active) && (!(*xNeighbor).active || (*xNeighbor).y != brick.y)){
+            if(vx > 0){
+                x = brick.x - w;
+            } else{
+                x = brick.x + brick.w;
+            }
+            ballSprite.x = static_cast<int>(std::round(x));
+            vx = -vx;
+
+            if(vy > 0){
+                y = brick.y - h;
+            } else{
+                y = brick.y + brick.h;
+            }
+            ballSprite.y = static_cast<int>(std::round(y));
+            vy = -vy;
+            brick.active = false;
+            Brick::decrementBrick();
         }
     }
-    Brick::decrementBrick();
-    brick.active = false;
+    else if(tx > ty){
+        //going right
+        if(vx > 0){
+            x = brick.x - w;
+            vx = -vx;
+            ballSprite.x = static_cast<int>(std::round(x));
+            brick.active = false;
+            Brick::decrementBrick();
+        }
+        else{
+            x = brick.x + brick.w;
+            vx = -vx;
+            ballSprite.x = static_cast<int>(std::round(x));
+            brick.active = false;
+            Brick::decrementBrick();
+        }
+    }
+    //going down
+    else if(tx < ty){
+        if(vy > 0){
+            y = brick.y - h;
+            vy = -vy;
+            ballSprite.y = static_cast<int>(std::round(y));
+            brick.active = false;
+            Brick::decrementBrick();
+        }
+        else{
+            y = brick.y + brick.h;
+            vy = -vy;
+            ballSprite.y = static_cast<int>(std::round(y));
+            brick.active = false;
+            Brick::decrementBrick();
+        }
+    }
 }

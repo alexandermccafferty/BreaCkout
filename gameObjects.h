@@ -2,9 +2,12 @@
 #include<SDL2/SDL.h>
 
 //window and cell related variables must be global now so both objects and main can access them for spatial partioning pooling
+//brick amount and grid width also need to be in here for bounce to do math
 const int windowWidth = 750;
 const int windowHeight = 800;
 const int maxCellEntities = 20;
+const int brickAmount = 75;
+const int gridWidth = 15;
 const int cellWidth = 75;
 const int cellHeight = 80;
 const int cellAmount = (windowWidth/cellWidth) * (windowHeight/cellHeight);
@@ -39,6 +42,12 @@ class Player : public Entity{
         void move(int windowLeft, int windowRight);
 };
 
+struct CollisionData {
+    float time;
+    float tx;
+    float ty;
+};
+
 class Ball : public Entity{
     public:
         //going to need to do vector math for ball when colliding with paddle.
@@ -52,7 +61,7 @@ class Ball : public Entity{
         float prevX;
         float prevY;
         SDL_Rect ballSprite;
-        bool move(int windowLeft, int windowRight, int windowTop, int windowBottom, const Player& player, Brick* cellMap[cellAmount][maxCellEntities]);
-        float getCollisionTime(const Brick& brick);
-        void bounce(Brick& brick);
+        bool move(int windowLeft, int windowRight, int windowTop, int windowBottom, const Player& player, Brick* cellMap[cellAmount][maxCellEntities], const Brick* brickGrid);
+        CollisionData getCollisionTime(const Brick& brick);
+        void bounce(Brick& brick, const Brick* brickGrid, float tx, float ty);
 };

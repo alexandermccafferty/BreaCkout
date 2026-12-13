@@ -201,8 +201,6 @@ int main(int argc, char* argv[]){
     SDL_RenderPresent(renderer);
 
     //set limits and dimensions for the grid layout
-    const int gridWidth = 15;
-    const int brickAmount = 75;
     Brick* brickGrid = new Brick[brickAmount];
 
     //first array = cells, nested array = bricks within that cell
@@ -267,7 +265,7 @@ int main(int argc, char* argv[]){
         //bricks are updated in the draw cycle if ball collides with them
         //this will probably be wrapped into an update all or something in larger projects
         player.move(0, windowWidth);
-        if(!ball.move(0, windowWidth, 0, windowHeight, player, cellMap)){
+        if(!ball.move(0, windowWidth, 0, windowHeight, player, cellMap, brickGrid)){
             //turn everything off and trigger lose
             ball.active = false;
             player.active = false;
